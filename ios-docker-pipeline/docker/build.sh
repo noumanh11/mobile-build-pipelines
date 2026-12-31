@@ -87,7 +87,7 @@ PINNED_EAS=$(node -p "require('$EAS_JSON').cli?.version ?? ''")
 EAS_IMAGE=$(node -p "require('$EAS_JSON').build['$EAS_PROFILE']?.ios?.image ?? require('$EAS_JSON').build.base?.ios?.image ?? 'auto'")
 
 if [[ "$VERIFY_ONLY" != 1 ]]; then
-  [[ -n "${EXPO_TOKEN:-}" ]] || die "a cloud build needs EXPO_TOKEN (an Expo access token) in the host environment. README.md, One-time setup."
+  [[ -n "${EXPO_TOKEN:-}" ]] || die "a cloud build needs EXPO_TOKEN (an Expo access token) in the host environment. README.md, Set up once."
   # An address on this PC means nothing to a Mac in a data centre, a cloud simulator or a phone.
   if [[ "$API_HOST" =~ ^(localhost|127\.[0-9.]+|0\.0\.0\.0|10\.0\.2\.2|\[::1\])$ ]]; then
     die "the API URL $API_BASE_URL points at this PC, which no iPhone, simulator or EAS worker can reach. Pass -ApiBaseUrl with an address the device can reach (a test server, a tunnel, or this PC's LAN address for a phone on the same Wi-Fi), or use -VerifyOnly."
@@ -154,7 +154,7 @@ kv "version" "$MB_APP_VERSION"
 kv "bundle id" "$BUNDLE_ID"
 kv "EAS project" "${PROJECT_ID:-not linked}${OWNER:+, owner $OWNER}"
 if [[ "$VERIFY_ONLY" != 1 && -z "$PROJECT_ID" ]]; then
-  die "the app is not linked to an EAS project: app.json needs \"owner\" and \"extra\": { \"eas\": { \"projectId\" } }. Create the project once (README.md, One-time setup) and commit both."
+  die "the app is not linked to an EAS project: app.json needs \"owner\" and \"extra\": { \"eas\": { \"projectId\" } }. Create the project once (README.md, Set up once) and commit both."
 fi
 
 # Firebase for iOS ("checks.firebase" in the config): the RNFB config plugin refuses to prebuild without a GoogleService-Info.plist.

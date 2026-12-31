@@ -166,7 +166,7 @@ function Assert-IosOptions($o) {
         return
     }
     if (-not [Environment]::GetEnvironmentVariable('EXPO_TOKEN')) {
-        throw 'A cloud build needs an Expo access token in EXPO_TOKEN (expo.dev, Account settings, Access tokens). README.md, One-time setup. To check without an account: -VerifyOnly.'
+        throw 'A cloud build needs an Expo access token in EXPO_TOKEN (expo.dev, Account settings, Access tokens). README.md, Set up once. To check without an account: -VerifyOnly.'
     }
     if ($o.ApiBaseUrl -match $script:LocalHostPattern) {
         throw "The API URL $($o.ApiBaseUrl) means this PC, which no iPhone, cloud simulator or EAS worker can reach. Pass -ApiBaseUrl with an address the device can reach (a test server, a tunnel, or this PC's LAN address for a phone on the same Wi-Fi), or use -VerifyOnly."
