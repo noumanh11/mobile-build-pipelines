@@ -3,7 +3,11 @@
 Checks an Expo app's iOS build in a Linux container, compiles it on a Mac in Expo's cloud (EAS Build),
 downloads the result and proves what it is.
 
-**It cannot compile the app on this PC, and nothing can.** Only Xcode compiles an iOS app, Xcode runs
+![iOS pipeline in three lanes. The Windows PC starts the run. The Docker container performs seven checks, then asks whether the same build is already finished. If not, a Mac in Expo's cloud compiles and signs the app. The container then downloads and verifies the result and saves it to the output folder on the PC.](docs/ios-pipeline.png)
+
+The eleven steps are described in [How it works](#how-it-works).
+
+**It cannot compile the app on a Windows PC, and nothing can.** Only Xcode compiles an iOS app, Xcode runs
 only on macOS, and Apple allows macOS only on Apple hardware. So the work is split:
 
 | Where | What |
@@ -13,6 +17,20 @@ only on macOS, and Apple allows macOS only on Apple hardware. So the work is spl
 
 `-VerifyOnly` does only the first half. It needs no account, uploads nothing and costs nothing, and
 it catches most mistakes that would otherwise waste a cloud build.
+
+## Table of contents
+
+- [What it can build](#what-it-can-build)
+- [Set up once](#set-up-once)
+- [Build](#build)
+- [pipeline.config.json](#pipelineconfigjson)
+- [The API address](#the-api-address)
+- [Firebase](#firebase)
+- [Moving to another Expo SDK](#moving-to-another-expo-sdk)
+- [When something goes wrong](#when-something-goes-wrong)
+- [Disk space](#disk-space)
+- [How it works](#how-it-works)
+- [Licence](#licence)
 
 ## What it can build
 
@@ -168,9 +186,37 @@ Each project has two Docker volumes, `<slug>-ios-workspace` and `<slug>-ios-pack
 
 ## How it works
 
-`build.ps1` checks the inputs, builds the image from `docker\Dockerfile` (tagged with a hash of
-`docker\` and the build arguments) and runs `docker\build.sh` in it. `docker\eas.js` is the conversation
-with EAS. `docker\verify.sh` judges a finished app: bundle id, platform, bundle, API address, and for an
-`.ipa` the provisioning profile and that the signature's certificate is one the profile lists.
-`docker\selftest.sh` proves that judgement against synthetic signed apps, good and bad, and runs the cloud
-stages against a stand-in EAS (`docker\fake-eas`), with no account and no quota.
+`build.ps1` runs on the PC. It checks the inputs, builds the image from `docker\Dockerfile` if needed,
+and runs `docker\build.sh` in a container. The image is tagged with a hash of `docker\` and the build
+arguments, so it is rebuilt only when they change.
+
+| Step | Where | What it does |
+|---|---|---|
+| 1. Toolchain and inputs | Docker | Prints the tool versions and checks the settings and `eas.json` |
+| 2. Sync sources | Docker | Copies the read-only repository into a Docker volume, without `.env` files |
+| 3. Dependencies | Docker | Installs from the lockfile. Skipped if nothing relevant changed |
+| 4. Pre-build commands | Docker | Runs `preBuildCommands`, if there are any |
+| 5. Native project | Docker | Runs `expo prebuild`, unless nothing it depends on changed, and checks the iOS project |
+| 6. JavaScript bundle | Docker | Runs `expo export` and checks the bundle, including the API address |
+| 7. Upload contents | Docker | Lists every file that would be sent, and stops if one is a secret |
+| 8. Reuse check | Docker | Looks for a finished build with the same inputs. If there is one, step 9 is skipped |
+| 9. Cloud build | EAS Mac | Runs `pod install` and `xcodebuild`, and signs device and store builds |
+| 10. Download and verify | Docker | Checks the app id, platform, bundle and API address, and for an `.ipa` its signature and provisioning profile |
+| 11. Artifacts | Docker | Saves the result with its log |
+
+`-VerifyOnly` stops after step 7 and saves its report. `-Submit` and `-Run` each add a step before the last.
+
+| File | Role |
+|---|---|
+| `build.cmd`, `build.ps1` | The command and its options |
+| `lib\host.ps1` | The Windows side. The same file as in the Android pipeline |
+| `docker\build.sh` | The steps |
+| `docker\eas.js` | Everything said to EAS |
+| `docker\verify.sh`, `docker\plist.py` | Judge a finished app |
+| `docker\selftest.sh`, `docker\fake-eas` | `-SelfTest`: prove that judgement on good and bad signed apps, then run the cloud steps against a stand-in EAS, with no account and no quota |
+| `docker\lib.sh`, `docker\pretty.js` | Shared container code and the log display. The same files as in the Android pipeline |
+| `app-template\` | Files to copy into an app |
+
+## Licence
+
+No licence has been chosen yet, so all rights are reserved.

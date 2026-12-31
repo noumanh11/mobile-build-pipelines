@@ -1,8 +1,26 @@
 # Android Docker pipeline
 
 Builds an Expo app's APK or AAB in a Linux container. Java, Gradle, the Android SDK and the NDK are in
-the image, so this PC needs only Docker Desktop. The app's repository is mounted read-only: nothing is
+the image, so the PC needs only Docker Desktop. The app's repository is mounted read-only: nothing is
 ever written to it, including its `android/` folder.
+
+![Android pipeline in three parts. On the Windows PC, preflight checks run and the toolchain image is built once. In the Docker container, seven steps turn the app into a signed build. The results are saved to the output folder on the PC, and an APK can then be installed on a device.](docs/android-pipeline.png)
+
+The seven container steps are described in [How it works](#how-it-works).
+
+## Table of contents
+
+- [What it can build](#what-it-can-build)
+- [Set up once](#set-up-once)
+- [Build](#build)
+- [pipeline.config.json](#pipelineconfigjson)
+- [An http:// API](#an-http-api)
+- [Release signing](#release-signing)
+- [Moving to another Expo SDK](#moving-to-another-expo-sdk)
+- [Disk space](#disk-space)
+- [When something goes wrong](#when-something-goes-wrong)
+- [How it works](#how-it-works)
+- [Licence](#licence)
 
 ## What it can build
 
@@ -27,6 +45,7 @@ ever written to it, including its `android/` folder.
 3. Allow about 20 GB of free disk for the image and caches.
 4. In `pipeline.config.json`, set `projectRoot`. In a monorepo, set `mobileDir` too.
 5. The app config needs `android.package` (for example `com.example.myapp`).
+6. Only for `-Install`: `adb` on the PC. It is part of Android SDK Platform-Tools and of Android Studio.
 
 ## Build
 
@@ -161,9 +180,28 @@ Read the red box at the end, then `build.log` in the run folder it names.
 
 ## How it works
 
-`build.ps1` checks the inputs, builds the image from `docker\Dockerfile` (tagged with a hash of
-`docker\` and the build arguments, so it is rebuilt only when they change) and runs `docker\build.sh` in
-it. That syncs the repository into a volume, installs packages if the lockfile changed, runs
-`expo prebuild` if the app config changed, runs Gradle, then reads the result back: id, version, signer
-and contents. `lib\host.ps1` is what both pipelines do on Windows; `docker\lib.sh` and
-`docker\pretty.js` are what both do in the container.
+`build.ps1` runs on the PC. It checks the inputs, builds the image from `docker\Dockerfile` if needed,
+and runs `docker\build.sh` in a container. The image is tagged with a hash of `docker\` and the build
+arguments, so it is rebuilt only when they change.
+
+| Step | What it does |
+|---|---|
+| 1. Toolchain and inputs | Prints the tool versions and checks the build and signing settings |
+| 2. Sync sources | Copies the read-only repository into a Docker volume, without `.env` files |
+| 3. Dependencies | Installs from the lockfile. Skipped if nothing relevant changed |
+| 4. Pre-build commands | Runs `preBuildCommands`, if there are any |
+| 5. Native project | Runs `expo prebuild` to generate `android/`. Skipped if the app config, plugins, assets and lockfile are unchanged |
+| 6. Gradle | Compiles, bundles and signs the app |
+| 7. Artifacts | Reads the result back (id, version, signer and contents), then saves it with its log |
+
+| File | Role |
+|---|---|
+| `build.cmd`, `build.ps1` | The command and its options |
+| `lib\host.ps1` | The Windows side. The same file as in the iOS pipeline |
+| `docker\build.sh` | The seven steps |
+| `docker\lib.sh`, `docker\pretty.js` | Shared container code and the log display. The same files as in the iOS pipeline |
+| `app-template\` | Optional config plugins to copy into an app |
+
+## Licence
+
+No licence has been chosen yet, so all rights are reserved.
