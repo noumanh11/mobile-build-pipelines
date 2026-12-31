@@ -204,4 +204,4 @@ arguments, so it is rebuilt only when they change.
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved.
+[MIT](LICENSE) © 2026 Nouman Hafeez

@@ -7,6 +7,7 @@
 ![Android: built in Docker](https://img.shields.io/badge/Android-built_in_Docker-2EA44F)
 ![iOS: compiled on EAS Build](https://img.shields.io/badge/iOS-compiled_on_EAS_Build-0A66C2)
 ![Host: Windows](https://img.shields.io/badge/host-Windows-555555)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-97CA00)](LICENSE)
 
 You keep your app's code as it is, point a pipeline at it, and run one command. There is no need to install
 Java, Gradle, the Android SDK or Xcode on the PC.
@@ -117,6 +118,7 @@ Next steps: [sign an Android release](android-docker-pipeline/README.md#release-
 
 ```text
 mobile-build-pipelines/
+├── LICENSE
 ├── README.md
 ├── android-docker-pipeline/
 │   ├── README.md               Full Android guide
@@ -175,8 +177,9 @@ To report a security problem, contact the maintainer privately. Do not put secre
 
 ## Licence
 
-No licence has been chosen yet, so all rights are reserved. Add a `LICENSE` file before sharing this
-repository publicly.
+[MIT](LICENSE) © 2026 Nouman Hafeez. You may use, change and share this project, including commercially, if you
+keep the copyright and licence notice. Each pipeline folder has its own copy of the licence, so it can be used
+alone.
 
 ## Trademarks
 
