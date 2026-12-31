@@ -1,0 +1,21 @@
+{
+  "projectRoot": "",
+  "mobileDir": ".",
+  "slug": "",
+  "outputRoot": "",
+  "apiUrlVariable": "EXPO_PUBLIC_API_BASE_URL",
+  "apiBaseUrl": "",
+  "buildEnv": {},
+  "passEnv": [],
+  "preBuildCommands": [],
+  "syncExclude": [],
+  "checks": {
+    "frameworks": "",
+    "entitlements": [],
+    "firebase": false
+  },
+  "docker": {
+    "memory": "",
+    "buildArgs": {}
+  }
+}

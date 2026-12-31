@@ -1,0 +1,15 @@
+# Build results
+output/
+node_modules/
+
+# Signing keys and credentials: never commit these
+*.keystore
+*.jks
+*.p8
+*.p12
+*.mobileprovision
+credentials.json
+google-services.json
+GoogleService-Info.plist
+.env
+.env.*

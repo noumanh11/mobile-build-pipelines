@@ -1,0 +1,41 @@
+# What an EAS build uploads. Put this file at the REPOSITORY ROOT. The pipeline runs eas-cli without
+# git, so this file alone decides what reaches Expo's servers. While it exists EAS reads no
+# .gitignore at all, so secrets and build output are listed here again. node_modules is never
+# uploaded.
+#
+# IN A MONOREPO: change /ios/ and /android/ below to /apps/mobile/ios/ and /apps/mobile/android/
+# (your "mobileDir"), and add the apps and folders the mobile app does not need, each anchored with a
+# leading slash. The run writes eas-upload.txt, the exact list of what would be sent.
+
+# Secrets and local settings. GoogleService-Info.plist is absent on purpose: an app with Firebase
+# needs it uploaded, unless it is stored on EAS as a file variable.
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.keystore
+*.jks
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+credentials.json
+google-services.json
+
+# The generated native projects (the worker makes its own; uploading these would switch that off)
+/ios/
+/android/
+
+# Build output, caches and editor settings
+.build-state/
+.turbo/
+.expo/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+*.log
+.claude/
+.idea/
+.vscode/
+.maestro/

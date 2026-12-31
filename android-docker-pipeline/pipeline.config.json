@@ -1,0 +1,21 @@
+{
+  "projectRoot": "",
+  "mobileDir": ".",
+  "slug": "",
+  "outputRoot": "",
+  "apiUrlVariable": "EXPO_PUBLIC_API_BASE_URL",
+  "apiBaseUrl": "",
+  "buildEnv": {},
+  "passEnv": [],
+  "preBuildCommands": [],
+  "syncExclude": [],
+  "skipReleaseLint": true,
+  "gradle": {
+    "maxWorkers": 4,
+    "heap": "4g"
+  },
+  "docker": {
+    "memory": "",
+    "buildArgs": {}
+  }
+}

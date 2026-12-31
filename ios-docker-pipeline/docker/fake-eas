@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# A stand-in for eas-cli 27.11.0, for selftest.sh only: put first on PATH, it lets
+# build.sh's cloud stages run end to end with no Expo account and no build quota. It answers the
+# commands build.sh and eas.js call with the shapes eas-cli prints (BuildFragment, --json on
+# stdout), from a state folder, and records every call.
+#
+#   FAKE_EAS_STATE    state folder (calls.log, the stored build, the poll count)
+#   FAKE_EAS_ARCHIVE  the archive a finished build offers for download (a file:// URL)
+#   FAKE_EAS_MODE     ok (default) | fail (the build errors, with logs) | hang (queued forever)
+set -euo pipefail
+S=${FAKE_EAS_STATE:?}
+mkdir -p "$S"
+printf '%s\n' "$*" >> "$S/calls.log"
+
+build_json() { # build_json STATUS
+  node -e '
+    const [status, archive, message, mode] = process.argv.slice(1);
+    const b = { id: "selftest-build-1", status, platform: "IOS", buildProfile: "ios-simulator", message,
+      app: { id: "a1", name: "SelfTest", slug: "selftest", ownerAccount: { id: "o1", name: "selftest" } },
+      queuePosition: status === "IN_QUEUE" ? 2 : undefined, estimatedWaitTimeLeftSeconds: status === "IN_QUEUE" ? 90 : undefined,
+      metrics: { buildQueueTime: 61000, buildDuration: 742000 }, completedAt: "2026-12-01T00:00:00.000Z",
+      expirationDate: "2099-01-01T00:00:00.000Z", logFiles: [] };
+    if (status === "FINISHED") b.artifacts = { applicationArchiveUrl: archive, buildUrl: archive };
+    if (status === "ERRORED") {
+      b.error = { errorCode: "XCODE_BUILD_ERROR", message: "The \"Run fastlane\" step failed because of an error in the Xcode build process.", docsUrl: "https://docs.expo.dev/build-reference/troubleshooting/" };
+      const log = [
+        { phase: "INSTALL_PODS", msg: "Pod installation complete!", level: 30 },
+        { phase: "RUN_FASTLANE", msg: "❌  /ios/SelfTest/AppDelegate.swift:12:5: error: cannot find FirebaseApp in scope", level: 50 },
+        { phase: "RUN_FASTLANE", msg: "** ARCHIVE FAILED **", level: 50 },
+      ].map((l) => JSON.stringify(l)).join("\n");
+      b.logFiles = ["data:application/x-ndjson;base64," + Buffer.from(log).toString("base64")];
+    }
+    process.stdout.write(JSON.stringify(b));' "$1" "${FAKE_EAS_ARCHIVE:-}" "$(cat "$S/message" 2> /dev/null || true)" "${FAKE_EAS_MODE:-ok}"
+}
+
+case "${1:-}" in
+  --version) echo "eas-cli/27.11.0 linux-x64 node-$(node --version)" ;;
+  env:list) echo "GOOGLE_SERVICES_INFO_PLIST=/home/expo/secrets/GoogleService-Info.plist" ;;
+  build:list)
+    if [[ -f "$S/finished" ]]; then echo "[$(build_json FINISHED)]"; else echo '[]'; fi ;;
+  build)
+    msg=''
+    while [[ $# -gt 0 ]]; do [[ "$1" == --message ]] && msg=$2; shift; done
+    printf '%s' "$msg" > "$S/message"
+    rm -f "$S/finished" "$S/polls"
+    echo "[$(build_json NEW)]" ;;
+  build:view)
+    n=$(($(cat "$S/polls" 2> /dev/null || echo 0) + 1))
+    echo "$n" > "$S/polls"
+    mode=${FAKE_EAS_MODE:-ok}
+    if [[ "$mode" == hang || $n -eq 1 ]]; then build_json IN_QUEUE
+    elif [[ $n -eq 2 ]]; then build_json IN_PROGRESS
+    elif [[ "$mode" == fail ]]; then build_json ERRORED
+    else touch "$S/finished"; build_json FINISHED
+    fi ;;
+  build:cancel) touch "$S/cancelled" ;;
+  sim:availability) echo '{"available":false,"accountName":"selftest"}' ;;
+  *) echo "fake-eas: unexpected command: $*" >&2; exit 64 ;;
+esac

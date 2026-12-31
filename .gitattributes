@@ -1,0 +1,4 @@
+# LF everywhere, whatever the git settings of the PC: the containers run these files, and a CRLF
+# checkout would break them. Only the .cmd launchers are Windows files.
+* text=auto eol=lf
+*.cmd text eol=crlf

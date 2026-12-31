@@ -1,0 +1,9 @@
+{
+  "name": "ios-build-toolchain",
+  "private": true,
+  "description": "Tools baked into the iOS toolchain image. Installed with npm ci from package-lock.json, so every transitive package is checked against its integrity hash. eas-cli must match cli.version in the app's eas.json; build.sh checks the two agree.",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "eas-cli": "27.11.0"
+  }
+}
